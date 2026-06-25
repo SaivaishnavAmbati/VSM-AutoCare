@@ -19,3 +19,18 @@ export const getAllUsers = async () => {
   const response = await api.get('/auth/users');
   return response.data;
 };
+
+export const getPendingUsers = async () => {
+  const response = await api.get('/auth/users/pending');
+  return response.data;
+};
+
+export const approveUser = async (id) => {
+  const response = await api.put(`/auth/users/${id}/approve`);
+  return response.data;
+};
+
+export const rejectUser = async (id) => {
+  const response = await api.delete(`/auth/users/${id}`);
+  return response.data;
+};

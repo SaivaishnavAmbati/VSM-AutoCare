@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonNode;
 import java.time.LocalDateTime;
 
 @Service
@@ -20,14 +22,34 @@ public class KafkaConsumerService {
 
     @KafkaListener(topics = "notification-topic", groupId = "notification-group")
     public void consume(String message) {
-        // Simple extraction for demonstration. In a real app, message should be JSON.
-        // Assuming the target user ID might be part of the message or using a generic one if we can't parse it easily.
-        // Or if using keys, the key could be the user ID, but we only have string message here.
-        
-        Long targetUserId = extractUserIdFromMessage(message);
-        
+        Long targetUserId = 1L;
+        String formattedMessage = message;
+
+        try {
+            if (message.trim().startsWith("{")) {
+                ObjectMapper mapper = new ObjectMapper();
+                JsonNode rootNode = mapper.readTree(message);
+                if (rootNode.has("event")) {
+                    String event = rootNode.get("event").asText();
+                    long appointmentId = rootNode.has("appointmentId") ? rootNode.get("appointmentId").asLong() : 0;
+                    long customerId = rootNode.has("customerId") ? rootNode.get("customerId").asLong() : 0;
+                    targetUserId = customerId;
+
+                    if ("APPOINTMENT_BOOKED".equals(event)) {
+                        formattedMessage = String.format("APPOINTMENT_BOOKED: Appointment #%d has been scheduled successfully for customer %d", appointmentId, customerId);
+                    } else if ("APPOINTMENT_COMPLETED".equals(event)) {
+                        formattedMessage = String.format("APPOINTMENT_COMPLETED: Service cycle finished for appointment #%d for customer %d", appointmentId, customerId);
+                    }
+                }
+            } else {
+                targetUserId = extractUserIdFromMessage(message);
+            }
+        } catch (Exception e) {
+            targetUserId = extractUserIdFromMessage(message);
+        }
+
         Notification notification = new Notification();
-        notification.setMessage(message);
+        notification.setMessage(formattedMessage);
         notification.setTargetUserId(targetUserId);
         notification.setTimestamp(LocalDateTime.now());
         

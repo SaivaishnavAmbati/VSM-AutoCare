@@ -10,7 +10,7 @@ const Register = () => {
   const [role, setRole] = useState('CUSTOMER');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState(false);
+  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -26,10 +26,17 @@ const Register = () => {
 
     try {
       await register(username, password, email, role);
-      setSuccess(true);
-      setTimeout(() => {
-        navigate('/login');
-      }, 2000);
+      if (role === 'MECHANIC' || role === 'SERVICE_ADVISOR') {
+        setSuccess('Registration submitted successfully! Your account is pending administrator approval.');
+        setTimeout(() => {
+          navigate('/login');
+        }, 4000);
+      } else {
+        setSuccess('User registered successfully! Redirecting...');
+        setTimeout(() => {
+          navigate('/login');
+        }, 2000);
+      }
     } catch (err) {
       console.error(err);
       setError(
@@ -63,7 +70,7 @@ const Register = () => {
         {success && (
           <div className="success-alert flex-row gap-sm animate-slide-up">
             <CheckCircle size={18} />
-            <span>User registered successfully! Redirecting...</span>
+            <span>{success}</span>
           </div>
         )}
 

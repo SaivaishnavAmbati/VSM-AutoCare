@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { getAllAppointments, patchAppointmentStatus, getPackages } from '../services/appointment.service';
+import { getAllAppointments, patchAppointmentStatus, patchAppointmentMechanic, getPackages } from '../services/appointment.service';
 import { getAllUsers } from '../services/auth.service';
 import { AuthContext } from '../context/AuthContext';
 import Navbar from '../components/Navbar';
@@ -14,6 +14,18 @@ const UpdateStatus = () => {
   const [error, setError] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
   const [message, setMessage] = useState({ text: '', type: '' });
+  const [paidAppointments, setPaidAppointments] = useState([]);
+
+  useEffect(() => {
+    const savedPaid = localStorage.getItem('paid_appointment_ids');
+    if (savedPaid) {
+      setPaidAppointments(JSON.parse(savedPaid));
+    }
+  }, []);
+
+  const isPaid = (appointmentId) => {
+    return paidAppointments.includes(Number(appointmentId));
+  };
 
   const loadData = async () => {
     setLoading(true);
@@ -81,6 +93,33 @@ const UpdateStatus = () => {
     return user ? user.username : `Mechanic #${mechanicId}`;
   };
 
+  const handleMechanicChange = async (appointmentId, mechanicId) => {
+    setUpdatingId(appointmentId);
+    setMessage({ text: '', type: '' });
+    
+    try {
+      await patchAppointmentMechanic(appointmentId, mechanicId ? Number(mechanicId) : null);
+      setMessage({ 
+        text: `Mechanic assigned to appointment #${appointmentId} successfully!`, 
+        type: 'success' 
+      });
+      // Refresh local array
+      setAppointments(prev => prev.map(a => 
+        String(a.id) === String(appointmentId) ? { ...a, mechanicId: mechanicId ? Number(mechanicId) : null } : a
+      ));
+    } catch (err) {
+      console.error(err);
+      setMessage({ 
+        text: `Failed to assign mechanic for appointment #${appointmentId}.`, 
+        type: 'danger' 
+      });
+    } finally {
+      setUpdatingId(null);
+      // Auto clear message after 4s
+      setTimeout(() => setMessage({ text: '', type: '' }), 4000);
+    }
+  };
+
   const displayedAppointments = authState.role === 'MECHANIC'
     ? appointments.filter(a => Number(a.mechanicId) === Number(authState.userId))
     : appointments;
@@ -133,6 +172,7 @@ const UpdateStatus = () => {
                     <th>Schedule Date</th>
                     <th>Assigned Mechanic</th>
                     <th>Current Status</th>
+                    <th>Payment Status</th>
                     <th>Update Status Action</th>
                   </tr>
                 </thead>
@@ -144,12 +184,38 @@ const UpdateStatus = () => {
                       <td>Vehicle #{a.vehicleId}</td>
                       <td>{getPackageName(a.packageId)}</td>
                       <td>{new Date(a.appointmentDate).toLocaleString()}</td>
-                      <td>{getMechanicName(a.mechanicId)}</td>
+                      <td>
+                        {authState.role === 'ADMIN' || authState.role === 'SERVICE_ADVISOR' ? (
+                          <select
+                            id={`mechanic-select-${a.id}`}
+                            className="glass-input glass-select select-sm w-full"
+                            value={a.mechanicId || ''}
+                            onChange={(e) => handleMechanicChange(a.id, e.target.value)}
+                            disabled={updatingId === a.id}
+                          >
+                            <option value="">Unassigned</option>
+                            {users.filter(u => u.role === 'MECHANIC').map(m => (
+                              <option key={m.id} value={m.id}>{m.username}</option>
+                            ))}
+                          </select>
+                        ) : (
+                          getMechanicName(a.mechanicId)
+                        )}
+                      </td>
                       <td>
                         {a.status === 'PENDING' && <span className="badge badge-pending">Pending</span>}
                         {a.status === 'ASSIGNED' && <span className="badge badge-assigned">Assigned</span>}
                         {a.status === 'IN_PROGRESS' && <span className="badge badge-progress">In Progress</span>}
                         {a.status === 'COMPLETED' && <span className="badge badge-success">Completed</span>}
+                      </td>
+                      <td>
+                        {isPaid(a.id) || a.status === 'COMPLETED' ? (
+                          <span className="badge badge-success flex-row gap-xs w-fit">
+                            <CheckCircle2 size={12} /> Paid
+                          </span>
+                        ) : (
+                          <span className="badge badge-pending w-fit">Unpaid</span>
+                        )}
                       </td>
                       <td>
                         <select
@@ -159,10 +225,22 @@ const UpdateStatus = () => {
                           onChange={(e) => handleStatusChange(a.id, e.target.value)}
                           disabled={updatingId === a.id}
                         >
-                          <option value="PENDING">PENDING</option>
-                          <option value="ASSIGNED">ASSIGNED</option>
-                          <option value="IN_PROGRESS">IN_PROGRESS</option>
-                          <option value="COMPLETED">COMPLETED</option>
+                          {authState.role === 'MECHANIC' ? (
+                            <>
+                              {a.status !== 'IN_PROGRESS' && a.status !== 'COMPLETED' && (
+                                <option value={a.status}>{a.status}</option>
+                              )}
+                              <option value="IN_PROGRESS">IN_PROGRESS</option>
+                              <option value="COMPLETED">COMPLETED</option>
+                            </>
+                          ) : (
+                            <>
+                              <option value="PENDING">PENDING</option>
+                              <option value="ASSIGNED">ASSIGNED</option>
+                              <option value="IN_PROGRESS">IN_PROGRESS</option>
+                              <option value="COMPLETED">COMPLETED</option>
+                            </>
+                          )}
                         </select>
                       </td>
                     </tr>
@@ -196,7 +274,10 @@ const UpdateStatus = () => {
         .select-sm {
           padding-top: 0.4rem;
           padding-bottom: 0.4rem;
+          padding-left: 0.5rem !important;
+          padding-right: 1.5rem !important;
           font-size: 0.85rem;
+          min-width: 130px;
         }
         .alert {
           padding: 0.75rem 1rem;
@@ -216,6 +297,14 @@ const UpdateStatus = () => {
         }
         .w-full {
           width: 100%;
+        }
+        .glass-select {
+          background-color: rgba(15, 23, 42, 0.85) !important;
+          color: #f8fafc !important;
+        }
+        .glass-select option {
+          background-color: #0b0f19 !important;
+          color: #f8fafc !important;
         }
       `}</style>
     </div>

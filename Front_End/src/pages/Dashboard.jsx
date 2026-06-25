@@ -3,8 +3,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { getCustomerVehicles } from '../services/vehicle.service';
 import { getCustomerAppointments, getAllAppointments, getPackages } from '../services/appointment.service';
-import { getAllUsers } from '../services/auth.service';
-import Navbar from '../components/Navbar';
 import { 
   Car, 
   Calendar, 
@@ -17,8 +15,12 @@ import {
   AlertTriangle,
   FolderSync,
   CheckCircle,
-  FileCheck
+  FileCheck,
+  Shield,
+  X
 } from 'lucide-react';
+import { getAllUsers, getPendingUsers, approveUser, rejectUser } from '../services/auth.service';
+import Navbar from '../components/Navbar';
 
 const Dashboard = () => {
   const { authState, customerProfile } = useContext(AuthContext);
@@ -26,6 +28,7 @@ const Dashboard = () => {
   const [vehicles, setVehicles] = useState([]);
   const [packages, setPackages] = useState([]);
   const [users, setUsers] = useState([]);
+  const [pendingUsers, setPendingUsers] = useState([]);
   
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -77,6 +80,15 @@ const Dashboard = () => {
         setUsers([]);
       }
 
+      if (authState.role === 'ADMIN') {
+        try {
+          const pending = await getPendingUsers();
+          setPendingUsers(pending || []);
+        } catch (err) {
+          console.warn('Failed to load pending users', err);
+        }
+      }
+
       try {
         if (authState.role === 'CUSTOMER') {
           if (customerProfile?.id) {
@@ -110,6 +122,37 @@ const Dashboard = () => {
 
     loadDashboardData();
   }, [authState.role, customerProfile]);
+
+  const handleApprove = async (id) => {
+    try {
+      setError('');
+      await approveUser(id);
+      const pending = await getPendingUsers();
+      setPendingUsers(pending || []);
+      const userList = await getAllUsers();
+      setUsers(userList || []);
+    } catch (err) {
+      console.error(err);
+      setError('Failed to verify user. Please try again.');
+    }
+  };
+
+  const handleReject = async (id) => {
+    if (!window.confirm('Are you sure you want to decline this registration request? This will permanently delete the user account.')) {
+      return;
+    }
+    try {
+      setError('');
+      await rejectUser(id);
+      const pending = await getPendingUsers();
+      setPendingUsers(pending || []);
+      const userList = await getAllUsers();
+      setUsers(userList || []);
+    } catch (err) {
+      console.error(err);
+      setError('Failed to decline registration request. Please try again.');
+    }
+  };
 
   const handlePayClick = (appt) => {
     const amt = getPackagePrice(appt.packageId);
@@ -359,6 +402,58 @@ const Dashboard = () => {
               </div>
             </div>
 
+            {/* Pending Staff Verification - ADMIN ONLY */}
+            {authState.role === 'ADMIN' && (
+              <div className="glass-panel mb-lg animate-fade-in">
+                <h3 className="border-b pb-sm mb-sm flex-row gap-xs">
+                  <Shield size={20} className="logo-accent" /> Pending Staff Verification
+                </h3>
+                {pendingUsers.length === 0 ? (
+                  <p className="text-muted text-sm py-md text-center">No pending registrations require verification.</p>
+                ) : (
+                  <div className="table-container">
+                    <table className="custom-table">
+                      <thead>
+                        <tr>
+                          <th>Username</th>
+                          <th>Email Address</th>
+                          <th>Requested Role</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {pendingUsers.map((u) => (
+                          <tr key={u.id}>
+                            <td className="font-semibold">{u.username}</td>
+                            <td>{u.email}</td>
+                            <td>
+                              <span className="badge badge-assigned">{u.role}</span>
+                            </td>
+                            <td>
+                              <div className="flex-row gap-xs">
+                                <button
+                                  className="btn btn-primary btn-xs flex-row gap-xs"
+                                  onClick={() => handleApprove(u.id)}
+                                >
+                                  <CheckCircle size={12} /> Verify
+                                </button>
+                                <button
+                                  className="btn btn-secondary btn-xs flex-row gap-xs btn-danger-hover"
+                                  onClick={() => handleReject(u.id)}
+                                >
+                                  <X size={12} /> Decline
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Active Tickets List */}
             <div className="glass-panel">
               <div className="flex-between border-b pb-sm mb-sm">
@@ -380,6 +475,7 @@ const Dashboard = () => {
                         <th>Job Date</th>
                         <th>Assigned Staff</th>
                         <th>Current Status</th>
+                        <th>Payment Status</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -392,6 +488,15 @@ const Dashboard = () => {
                           <td>{new Date(a.appointmentDate).toLocaleString()}</td>
                           <td>{getMechanicName(a.mechanicId)}</td>
                           <td>{getStatusBadge(a.status)}</td>
+                          <td>
+                            {isPaid(a.id) || a.status === 'COMPLETED' ? (
+                              <span className="badge badge-success flex-row gap-xs w-fit">
+                                <CheckCircle size={12} /> Paid
+                              </span>
+                            ) : (
+                              <span className="badge badge-pending w-fit">Unpaid</span>
+                            )}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -553,6 +658,15 @@ const Dashboard = () => {
           border-radius: var(--radius-sm);
           font-size: 0.875rem;
           border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+        .btn-danger-hover:hover {
+          color: var(--danger) !important;
+          background: var(--danger-glow) !important;
+          border-color: rgba(239, 68, 68, 0.4) !important;
+        }
+        .py-md {
+          padding-top: 1rem;
+          padding-bottom: 1rem;
         }
       `}</style>
     </div>

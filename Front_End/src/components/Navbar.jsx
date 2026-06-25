@@ -12,7 +12,10 @@ import {
   Layers, 
   CreditCard,
   Menu,
-  X
+  X,
+  CheckCircle,
+  Info,
+  AlertCircle
 } from 'lucide-react';
 
 const Navbar = () => {
@@ -153,6 +156,51 @@ const Navbar = () => {
     }
   };
 
+  const getNotificationIcon = (message) => {
+    const msg = message.toLowerCase();
+    if (msg.includes('pay') || msg.includes('invoice') || msg.includes('billing') || msg.includes('paid')) {
+      return <CreditCard size={15} color="var(--secondary)" />;
+    }
+    if (msg.includes('appointment') || msg.includes('book') || msg.includes('schedule')) {
+      return <Calendar size={15} color="var(--primary)" />;
+    }
+    if (msg.includes('assign') || msg.includes('mechanic') || msg.includes('staff')) {
+      return <User size={15} color="var(--warning)" />;
+    }
+    if (msg.includes('complete') || msg.includes('finish') || msg.includes('success')) {
+      return <CheckCircle size={15} color="var(--success)" />;
+    }
+    if (msg.includes('cancel') || msg.includes('reject') || msg.includes('fail')) {
+      return <AlertCircle size={15} color="var(--danger)" />;
+    }
+    return <Info size={15} color="var(--text-muted)" />;
+  };
+
+  const formatNotificationMessage = (message) => {
+    if (!message) return '';
+    let cleanMsg = message;
+    
+    // Check for ISO datetime strings and format them to a beautiful reader-friendly form
+    const isoDateTimeRegex = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?/;
+    const match = cleanMsg.match(isoDateTimeRegex);
+    if (match) {
+      try {
+        const dateVal = new Date(match[0]);
+        const formattedDate = dateVal.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' at ' + dateVal.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        cleanMsg = cleanMsg.replace(isoDateTimeRegex, formattedDate);
+      } catch (e) {
+        // fallback
+      }
+    }
+    
+    // Clean up raw identifiers to look professional
+    cleanMsg = cleanMsg.replace(/\bcustomer\s+\d+/i, 'your account');
+    cleanMsg = cleanMsg.replace(/\bvehicle\s+\d+/i, 'your vehicle');
+    cleanMsg = cleanMsg.replace(/\bappointment\s+\d+/i, 'your appointment');
+    
+    return cleanMsg.charAt(0).toUpperCase() + cleanMsg.slice(1);
+  };
+
   return (
     <nav className="glass-nav">
       <div className="nav-container">
@@ -197,10 +245,15 @@ const Navbar = () => {
                     ) : (
                       notifications.map((n) => (
                         <div key={n.id} className="notif-item">
-                          <p className="notif-msg">{n.message}</p>
-                          <span className="notif-time">
-                            {new Date(n.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          </span>
+                          <div className="notif-icon-container">
+                            {getNotificationIcon(n.message)}
+                          </div>
+                          <div className="notif-content-flow">
+                            <p className="notif-msg">{formatNotificationMessage(n.message)}</p>
+                            <span className="notif-time">
+                              {new Date(n.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          </div>
                         </div>
                       ))
                     )}
@@ -251,8 +304,10 @@ const Navbar = () => {
           position: sticky;
           top: 0;
           z-index: 50;
-          background: #ffffff;
-          border-bottom: 1px solid var(--border-color);
+          background: rgba(22, 28, 45, 0.75);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
+          border-bottom: 1px solid var(--glass-border);
           height: 70px;
           display: flex;
           align-items: center;
@@ -335,7 +390,7 @@ const Navbar = () => {
           font-weight: bold;
           padding: 1px 5px;
           border-radius: 9999px;
-          border: 1.5px solid #ffffff;
+          border: 1.5px solid rgba(22, 28, 45, 0.75);
         }
         .notif-dropdown {
           position: absolute;
@@ -346,9 +401,11 @@ const Navbar = () => {
           max-height: 400px;
           overflow-y: auto;
           z-index: 100;
-          background: #ffffff;
-          border: 1px solid var(--border-color);
-          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+          background: var(--bg-card);
+          backdrop-filter: blur(20px);
+          -webkit-backdrop-filter: blur(20px);
+          border: 1px solid var(--glass-border);
+          box-shadow: var(--shadow-lg);
           border-radius: var(--radius-md);
           padding: 1rem;
           animation: slideUp 0.15s ease;
@@ -358,7 +415,7 @@ const Navbar = () => {
           justify-content: space-between;
           align-items: center;
           padding-bottom: 0.75rem;
-          border-bottom: 1px solid var(--border-color);
+          border-bottom: 1px solid var(--glass-border);
           margin-bottom: 0.75rem;
         }
         .notif-body {
@@ -367,21 +424,47 @@ const Navbar = () => {
           gap: 0.75rem;
         }
         .notif-item {
-          padding: 0.5rem 0.25rem;
-          border-bottom: 1px solid var(--bg-accent);
+          display: flex;
+          align-items: flex-start;
+          gap: 0.75rem;
+          padding: 0.75rem 0.5rem;
+          border-bottom: 1px solid var(--glass-border);
+          border-radius: var(--radius-sm);
+          transition: background-color 0.2s ease;
+        }
+        .notif-item:hover {
+          background-color: rgba(255, 255, 255, 0.02);
         }
         .notif-item:last-child {
           border-bottom: none;
         }
+        .notif-icon-container {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
+          background: rgba(15, 23, 42, 0.3);
+          flex-shrink: 0;
+          border: 1px solid var(--glass-border);
+        }
+        .notif-content-flow {
+          display: flex;
+          flex-direction: column;
+          gap: 0.25rem;
+          flex-grow: 1;
+        }
         .notif-msg {
           font-size: 0.85rem;
           color: var(--text-primary);
+          line-height: 1.4;
+          margin: 0;
         }
         .notif-time {
           font-size: 0.75rem;
           color: var(--text-muted);
-          margin-top: 0.25rem;
-          display: block;
+          margin-top: 0.15rem;
         }
         .no-notifs {
           text-align: center;
@@ -391,7 +474,7 @@ const Navbar = () => {
         }
         .user-profile {
           padding-left: 1rem;
-          border-left: 1px solid var(--border-color);
+          border-left: 1px solid var(--glass-border);
         }
         .user-avatar {
           width: 32px;
@@ -402,7 +485,7 @@ const Navbar = () => {
           display: flex;
           align-items: center;
           justify-content: center;
-          border: 1px solid var(--border-color);
+          border: 1px solid var(--glass-border);
         }
         .user-details-desktop {
           display: flex;
@@ -451,8 +534,10 @@ const Navbar = () => {
           display: flex;
           flex-direction: column;
           padding: 1.5rem;
-          background: #ffffff;
-          border-bottom: 1px solid var(--border-color);
+          background: var(--bg-card);
+          backdrop-filter: blur(20px);
+          -webkit-backdrop-filter: blur(20px);
+          border-bottom: 1px solid var(--glass-border);
           border-radius: 0 0 var(--radius-md) var(--radius-md);
           z-index: 40;
         }

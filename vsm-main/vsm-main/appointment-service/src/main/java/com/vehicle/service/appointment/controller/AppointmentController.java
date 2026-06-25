@@ -42,13 +42,40 @@ public class AppointmentController {
     }
 
     @PatchMapping("/{id}/status")
-    public ResponseEntity<Appointment> updateAppointmentStatus(@PathVariable("id") Long id, @RequestBody Map<String, String> updates) {
+    public ResponseEntity<?> updateAppointmentStatus(
+            @PathVariable("id") Long id, 
+            @RequestBody Map<String, String> updates,
+            @RequestHeader(value = "role", required = false) String role) {
         String statusStr = updates.get("status");
         if (statusStr == null) {
             return ResponseEntity.badRequest().build();
         }
         Status newStatus = Status.valueOf(statusStr.toUpperCase());
+        
+        if ("MECHANIC".equals(role) && newStatus != Status.IN_PROGRESS && newStatus != Status.COMPLETED) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Mechanics can only set status to IN_PROGRESS or COMPLETED.");
+        }
+        
         Appointment updated = appointmentService.updateAppointmentStatus(id, newStatus);
+        return ResponseEntity.ok(updated);
+    }
+
+    @PatchMapping("/{id}/mechanic")
+    public ResponseEntity<?> updateAppointmentMechanic(
+            @PathVariable("id") Long id, 
+            @RequestBody Map<String, String> updates,
+            @RequestHeader(value = "role", required = false) String role) {
+        if (!"ADMIN".equals(role) && !"SERVICE_ADVISOR".equals(role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Only ADMIN and SERVICE_ADVISOR roles can assign mechanics.");
+        }
+        
+        String mechanicIdStr = updates.get("mechanicId");
+        if (mechanicIdStr == null || mechanicIdStr.trim().isEmpty()) {
+            Appointment updated = appointmentService.updateAppointmentMechanic(id, null);
+            return ResponseEntity.ok(updated);
+        }
+        Long mechanicId = Long.valueOf(mechanicIdStr);
+        Appointment updated = appointmentService.updateAppointmentMechanic(id, mechanicId);
         return ResponseEntity.ok(updated);
     }
 }

@@ -1,17 +1,17 @@
 import React, { createContext, useState, useEffect, useCallback } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
 import { getCustomerProfile } from '../services/customer.service';
+import { setCredentials, clearCredentials, setCustomerProfile as setReduxCustomerProfile } from '../store/authSlice';
 
 export const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-  const [authState, setAuthState] = useState({
-    token: sessionStorage.getItem('token') || null,
-    username: sessionStorage.getItem('username') || null,
-    role: sessionStorage.getItem('role') || null,
-    userId: sessionStorage.getItem('userId') || null,
-  });
+  const dispatch = useDispatch();
 
-  const [customerProfile, setCustomerProfile] = useState(null);
+  // Retrieve state dynamically from Redux
+  const authState = useSelector((state) => state.auth);
+  const customerProfile = useSelector((state) => state.auth.customerProfile);
+
   const [loadingProfile, setLoadingProfile] = useState(false);
 
   const fetchProfile = useCallback(async (userId) => {
@@ -19,16 +19,16 @@ export const AuthProvider = ({ children }) => {
     setLoadingProfile(true);
     try {
       const profile = await getCustomerProfile(userId);
-      setCustomerProfile(profile);
+      dispatch(setReduxCustomerProfile(profile));
       return profile;
     } catch (err) {
       console.warn('Customer profile not created yet or service offline', err);
-      setCustomerProfile(null);
+      dispatch(setReduxCustomerProfile(null));
       return null;
     } finally {
       setLoadingProfile(false);
     }
-  }, []);
+  }, [dispatch]);
 
   const login = async (data) => {
     // Standard mock structure or API response: { token, username, role, userId }
@@ -55,17 +55,14 @@ export const AuthProvider = ({ children }) => {
       }
     }
 
-    sessionStorage.setItem('token', data.token);
-    sessionStorage.setItem('username', data.username);
-    sessionStorage.setItem('role', data.role);
-    sessionStorage.setItem('userId', String(userId));
-
-    setAuthState({
-      token: data.token,
-      username: data.username,
-      role: data.role,
-      userId: userId,
-    });
+    dispatch(
+      setCredentials({
+        token: data.token,
+        username: data.username,
+        role: data.role,
+        userId: String(userId),
+      })
+    );
 
     if (data.role === 'CUSTOMER') {
       await fetchProfile(userId);
@@ -73,12 +70,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
-    sessionStorage.removeItem('token');
-    sessionStorage.removeItem('username');
-    sessionStorage.removeItem('role');
-    sessionStorage.removeItem('userId');
-    setAuthState({ token: null, username: null, role: null, userId: null });
-    setCustomerProfile(null);
+    dispatch(clearCredentials());
   };
 
   const isAuthenticated = () => !!authState.token;
@@ -100,7 +92,7 @@ export const AuthProvider = ({ children }) => {
         logout,
         isAuthenticated,
         refreshProfile: () => fetchProfile(authState.userId),
-        setCustomerProfile,
+        setCustomerProfile: (profile) => dispatch(setReduxCustomerProfile(profile)),
       }}
     >
       {children}

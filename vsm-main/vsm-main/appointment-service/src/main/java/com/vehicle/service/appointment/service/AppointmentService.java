@@ -27,6 +27,10 @@ public class AppointmentService {
             appointment.setStatus(Status.PENDING);
         }
         
+        if (appointmentRepository.existsByVehicleIdAndAppointmentDate(appointment.getVehicleId(), appointment.getAppointmentDate())) {
+            throw new IllegalArgumentException("This vehicle already has an appointment scheduled at the selected date and time.");
+        }
+        
         Appointment savedAppointment = appointmentRepository.save(appointment);
         
         // Send APPOINTMENT_BOOKED event
@@ -64,5 +68,15 @@ public class AppointmentService {
 
     public List<Appointment> getAppointmentsByCustomer(Long customerId) {
         return appointmentRepository.findByCustomerId(customerId);
+    }
+
+    public Appointment updateAppointmentMechanic(Long id, Long mechanicId) {
+        Appointment appointment = appointmentRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found with id: " + id));
+        appointment.setMechanicId(mechanicId);
+        if (appointment.getStatus() == Status.PENDING && mechanicId != null) {
+            appointment.setStatus(Status.ASSIGNED);
+        }
+        return appointmentRepository.save(appointment);
     }
 }

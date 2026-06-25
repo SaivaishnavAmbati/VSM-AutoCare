@@ -1,4 +1,6 @@
 import axios from 'axios';
+import { store } from '../store';
+import { clearCredentials } from '../store/authSlice';
 
 const api = axios.create({
   baseURL: 'http://localhost:8080', // Route through API Gateway
@@ -10,7 +12,8 @@ const api = axios.create({
 // Automatically inject JWT token into requests
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    const state = store.getState();
+    const token = state.auth.token;
     if (token) {
       config.headers['Authorization'] = `Bearer ${token}`;
     }
@@ -24,8 +27,9 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
-      // Clear storage and redirect to login
-      localStorage.clear();
+      // Clear Redux state instead of localStorage
+      store.dispatch(clearCredentials());
+      
       // Only redirect if not already on the login or register page
       if (!window.location.pathname.includes('/login') && !window.location.pathname.includes('/register')) {
         window.location.href = '/login';

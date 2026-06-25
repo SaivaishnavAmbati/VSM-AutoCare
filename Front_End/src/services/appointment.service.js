@@ -26,6 +26,11 @@ export const patchAppointmentStatus = async (appointmentId, status) => {
   return response.data;
 };
 
+export const patchAppointmentMechanic = async (appointmentId, mechanicId) => {
+  const response = await api.patch(`/appointments/${appointmentId}/mechanic`, { mechanicId });
+  return response.data;
+};
+
 // Packages
 export const getPackages = async () => {
   const response = await api.get('/packages');

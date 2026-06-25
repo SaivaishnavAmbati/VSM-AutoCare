@@ -38,6 +38,9 @@ public class User {
     @Column(nullable = false)
     private Role role;
 
+    @Column(nullable = false)
+    private boolean approved = true;
+
     public User() {
     }
 
@@ -46,6 +49,7 @@ public class User {
         this.password = password;
         this.email = email;
         this.role = role;
+        this.approved = true;
     }
 
     public Long getId() {
@@ -86,5 +90,13 @@ public class User {
 
     public void setRole(Role role) {
         this.role = role;
+    }
+
+    public boolean isApproved() {
+        return approved;
+    }
+
+    public void setApproved(boolean approved) {
+        this.approved = approved;
     }
 }

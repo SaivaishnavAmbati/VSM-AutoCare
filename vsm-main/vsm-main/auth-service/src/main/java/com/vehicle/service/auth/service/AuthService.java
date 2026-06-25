@@ -52,6 +52,12 @@ public class AuthService {
             user.setRole(Role.CUSTOMER);
         }
 
+        if (Role.MECHANIC.equals(user.getRole()) || Role.SERVICE_ADVISOR.equals(user.getRole())) {
+            user.setApproved(false);
+        } else {
+            user.setApproved(true);
+        }
+
         return userRepository.save(user);
     }
 
@@ -75,5 +81,30 @@ public class AuthService {
 
     public java.util.List<User> getUsersByRole(Role role) {
         return userRepository.findByRole(role);
+    }
+
+    public java.util.List<User> getPendingUsers() {
+        return userRepository.findByApproved(false).stream()
+                .filter(u -> Role.MECHANIC.equals(u.getRole()) || Role.SERVICE_ADVISOR.equals(u.getRole()))
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    public void approveUser(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
+        if (Role.CUSTOMER.equals(user.getRole()) || Role.ADMIN.equals(user.getRole())) {
+            throw new IllegalArgumentException("Only MECHANIC and SERVICE_ADVISOR accounts can be verified.");
+        }
+        user.setApproved(true);
+        userRepository.save(user);
+    }
+
+    public void rejectUser(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
+        if (Role.CUSTOMER.equals(user.getRole()) || Role.ADMIN.equals(user.getRole())) {
+            throw new IllegalArgumentException("Only MECHANIC and SERVICE_ADVISOR accounts can be rejected.");
+        }
+        userRepository.delete(user);
     }
 }
