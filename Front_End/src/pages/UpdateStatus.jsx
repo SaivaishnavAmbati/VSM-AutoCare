@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { getAllAppointments, patchAppointmentStatus, patchAppointmentMechanic, getPackages } from '../services/appointment.service';
+import { getAllPayments } from '../services/payment.service';
 import { getAllUsers } from '../services/auth.service';
 import { AuthContext } from '../context/AuthContext';
 import Navbar from '../components/Navbar';
@@ -16,12 +17,7 @@ const UpdateStatus = () => {
   const [message, setMessage] = useState({ text: '', type: '' });
   const [paidAppointments, setPaidAppointments] = useState([]);
 
-  useEffect(() => {
-    const savedPaid = localStorage.getItem('paid_appointment_ids');
-    if (savedPaid) {
-      setPaidAppointments(JSON.parse(savedPaid));
-    }
-  }, []);
+  // No-op local storage hook. We load payments dynamically in loadData.
 
   const isPaid = (appointmentId) => {
     return paidAppointments.includes(Number(appointmentId));
@@ -30,12 +26,18 @@ const UpdateStatus = () => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [apptsData, packagesData] = await Promise.all([
+      const [apptsData, packagesData, paymentsData] = await Promise.all([
         getAllAppointments(),
-        getPackages()
+        getPackages(),
+        getAllPayments().catch(() => [])
       ]);
       setAppointments(apptsData || []);
       setPackages(packagesData || []);
+
+      const paidIds = (paymentsData || [])
+        .filter(p => p.status === 'SUCCESSFUL')
+        .map(p => Number(p.appointmentId));
+      setPaidAppointments(paidIds);
     } catch (err) {
       console.warn('Failed to load tickets', err);
       setError('Could not query active job tickets. The services might be starting.');

@@ -24,4 +24,10 @@ public class NotificationController {
         List<Notification> notifications = notificationRepository.findByTargetUserIdOrderByTimestampDesc(userId);
         return ResponseEntity.ok(notifications);
     }
+
+    @PatchMapping("/{userId}/read")
+    public ResponseEntity<Void> markAsRead(@PathVariable("userId") Long userId) {
+        notificationRepository.markAllAsRead(userId);
+        return ResponseEntity.ok().build();
+    }
 }

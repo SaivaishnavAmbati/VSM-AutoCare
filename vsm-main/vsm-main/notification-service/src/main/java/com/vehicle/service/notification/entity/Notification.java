@@ -19,6 +19,9 @@ public class Notification {
 
     private LocalDateTime timestamp;
 
+    @Column(nullable = false)
+    private boolean isRead = false;
+
     public Notification() {
     }
 
@@ -26,6 +29,7 @@ public class Notification {
         this.targetUserId = targetUserId;
         this.message = message;
         this.timestamp = timestamp;
+        this.isRead = false;
     }
 
     public Long getId() {
@@ -58,5 +62,13 @@ public class Notification {
 
     public void setTimestamp(LocalDateTime timestamp) {
         this.timestamp = timestamp;
+    }
+
+    public boolean isRead() {
+        return isRead;
+    }
+
+    public void setRead(boolean read) {
+        isRead = read;
     }
 }

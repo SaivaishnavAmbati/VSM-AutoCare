@@ -1,10 +1,10 @@
 import { createSlice } from '@reduxjs/toolkit';
 
 const initialState = {
-  token: null,
-  username: null,
-  role: null,
-  userId: null,
+  token: localStorage.getItem('token') || null,
+  username: localStorage.getItem('username') || null,
+  role: localStorage.getItem('role') || null,
+  userId: localStorage.getItem('userId') || null,
   customerProfile: null,
 };
 
@@ -18,6 +18,10 @@ const authSlice = createSlice({
       state.username = username;
       state.role = role;
       state.userId = userId;
+      if (token) localStorage.setItem('token', token);
+      if (username) localStorage.setItem('username', username);
+      if (role) localStorage.setItem('role', role);
+      if (userId) localStorage.setItem('userId', userId);
     },
     clearCredentials: (state) => {
       state.token = null;
@@ -25,6 +29,11 @@ const authSlice = createSlice({
       state.role = null;
       state.userId = null;
       state.customerProfile = null;
+      localStorage.removeItem('token');
+      localStorage.removeItem('username');
+      localStorage.removeItem('role');
+      localStorage.removeItem('userId');
+      localStorage.removeItem('paid_appointment_ids');
     },
     setCustomerProfile: (state, action) => {
       state.customerProfile = action.payload;

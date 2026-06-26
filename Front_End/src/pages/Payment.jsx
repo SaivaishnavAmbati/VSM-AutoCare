@@ -6,7 +6,7 @@ import Navbar from '../components/Navbar';
 import { CreditCard, ShieldCheck, CheckCircle2, AlertTriangle, ArrowLeft, Receipt } from 'lucide-react';
 
 const Payment = () => {
-  const { customerProfile } = useContext(AuthContext);
+  const { authState, customerProfile } = useContext(AuthContext);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -60,7 +60,7 @@ const Payment = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!appointmentId || !customerProfile?.id) {
+    if (!appointmentId || !authState?.userId) {
       setError('Invalid appointment references. Please retry from the Dashboard.');
       return;
     }
@@ -75,7 +75,7 @@ const Payment = () => {
 
     const payload = {
       appointmentId: Number(appointmentId),
-      customerId: customerProfile.id,
+      customerId: Number(authState.userId),
       amount: Number(amount),
       status: 'PENDING'
     };

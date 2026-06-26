@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { getCustomerVehicles } from '../services/vehicle.service';
 import { getCustomerAppointments, getAllAppointments, getPackages } from '../services/appointment.service';
+import { getCustomerPayments, getAllPayments } from '../services/payment.service';
 import { 
   Car, 
   Calendar, 
@@ -91,26 +92,40 @@ const Dashboard = () => {
 
       try {
         if (authState.role === 'CUSTOMER') {
-          if (customerProfile?.id) {
-            const [vehiclesData, appointmentsData] = await Promise.all([
-              getCustomerVehicles(customerProfile.id),
-              getCustomerAppointments(customerProfile.id)
+          if (customerProfile?.id && authState?.userId) {
+            const [vehiclesData, appointmentsData, paymentsData] = await Promise.all([
+              getCustomerVehicles(authState.userId),
+              getCustomerAppointments(authState.userId),
+              getCustomerPayments(authState.userId).catch(() => [])
             ]);
             setVehicles(vehiclesData || []);
             setAppointments(appointmentsData || []);
+            
+            const paidIds = (paymentsData || [])
+              .filter(p => p.status === 'SUCCESSFUL')
+              .map(p => Number(p.appointmentId));
+            setPaidAppointments(paidIds);
           } else {
             setVehicles([]);
             setAppointments([]);
           }
         } else {
           // Admin/Staff loads all appointments
-          const allAppointments = await getAllAppointments();
+          const [allAppointments, paymentsData] = await Promise.all([
+            getAllAppointments(),
+            getAllPayments().catch(() => [])
+          ]);
           if (authState.role === 'MECHANIC') {
             const filtered = (allAppointments || []).filter(a => Number(a.mechanicId) === Number(authState.userId));
             setAppointments(filtered);
           } else {
             setAppointments(allAppointments || []);
           }
+          
+          const paidIds = (paymentsData || [])
+            .filter(p => p.status === 'SUCCESSFUL')
+            .map(p => Number(p.appointmentId));
+          setPaidAppointments(paidIds);
         }
       } catch (err) {
         console.warn('Dashboard loading warning', err);
@@ -121,7 +136,7 @@ const Dashboard = () => {
     };
 
     loadDashboardData();
-  }, [authState.role, customerProfile]);
+  }, [authState.role, authState.userId, customerProfile]);
 
   const handleApprove = async (id) => {
     try {

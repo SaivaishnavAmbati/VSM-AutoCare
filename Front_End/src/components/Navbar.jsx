@@ -1,7 +1,7 @@
 import React, { useContext, useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
-import { getNotifications } from '../services/notification.service';
+import { getNotifications, markNotificationsAsRead } from '../services/notification.service';
 import { 
   Bell, 
   LogOut, 
@@ -31,6 +31,21 @@ const Navbar = () => {
     logout();
     navigate('/login');
   };
+
+  const handleToggleNotifications = async () => {
+    const nextState = !showNotifications;
+    setShowNotifications(nextState);
+    if (nextState && authState.userId) {
+      try {
+        await markNotificationsAsRead(authState.userId);
+        setNotifications(prev => prev.map(n => ({ ...n, isRead: true, read: true })));
+      } catch (e) {
+        console.warn('Failed to mark notifications as read', e);
+      }
+    }
+  };
+
+  const unreadCount = notifications.filter(n => !(n.isRead || n.read)).length;
 
   // Fetch notifications for CUSTOMER role
   useEffect(() => {
@@ -222,12 +237,12 @@ const Navbar = () => {
             <div className="notif-wrapper" ref={notifRef}>
               <button 
                 className="notif-btn" 
-                onClick={() => setShowNotifications(!showNotifications)}
+                onClick={handleToggleNotifications}
                 aria-label="Notifications"
               >
                 <Bell size={20} />
-                {notifications.length > 0 && (
-                  <span className="notif-badge animate-glow">{notifications.length}</span>
+                {unreadCount > 0 && (
+                  <span className="notif-badge animate-glow">{unreadCount}</span>
                 )}
               </button>
               
@@ -235,8 +250,8 @@ const Navbar = () => {
                 <div className="notif-dropdown glass-panel">
                   <div className="notif-header">
                     <h4>Notifications</h4>
-                    {notifications.length > 0 && (
-                      <span className="badge badge-assigned">{notifications.length} New</span>
+                    {unreadCount > 0 && (
+                      <span className="badge badge-assigned">{unreadCount} New</span>
                     )}
                   </div>
                   <div className="notif-body">
@@ -244,7 +259,7 @@ const Navbar = () => {
                       <p className="no-notifs">No new notifications</p>
                     ) : (
                       notifications.map((n) => (
-                        <div key={n.id} className="notif-item">
+                        <div key={n.id} className={`notif-item ${!(n.isRead || n.read) ? 'notif-unread' : ''}`}>
                           <div className="notif-icon-container">
                             {getNotificationIcon(n.message)}
                           </div>
@@ -547,6 +562,11 @@ const Navbar = () => {
           gap: 1rem;
         }
         
+        .notif-unread {
+          background-color: rgba(6, 182, 212, 0.04) !important;
+          border-left: 3px solid var(--secondary);
+        }
+
         @media (max-width: 768px) {
           .nav-links, .user-details-desktop {
             display: none;

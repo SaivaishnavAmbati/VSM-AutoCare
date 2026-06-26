@@ -36,10 +36,10 @@ const Profile = () => {
   }, [customerProfile]);
 
   // Load vehicles if profile exists
-  const fetchVehicles = async (profileId) => {
+  const fetchVehicles = async (userId) => {
     setLoadingVehicles(true);
     try {
-      const data = await getCustomerVehicles(profileId);
+      const data = await getCustomerVehicles(userId);
       setVehicles(data || []);
     } catch (e) {
       console.warn('Failed to load vehicles', e);
@@ -49,10 +49,10 @@ const Profile = () => {
   };
 
   useEffect(() => {
-    if (customerProfile?.id) {
-      fetchVehicles(customerProfile.id);
+    if (authState?.userId) {
+      fetchVehicles(authState.userId);
     }
-  }, [customerProfile]);
+  }, [authState?.userId]);
 
   // Submit Profile (Create or Update)
   const handleProfileSubmit = async (e) => {
@@ -99,7 +99,7 @@ const Profile = () => {
     setVehicleMessage({ text: '', type: '' });
 
     const payload = {
-      customerId: customerProfile.id,
+      customerId: Number(authState.userId),
       make,
       model,
       year: Number(year),
@@ -114,7 +114,7 @@ const Profile = () => {
       setYear('');
       setLicensePlate('');
       setShowVehicleForm(false);
-      await fetchVehicles(customerProfile.id);
+      await fetchVehicles(authState.userId);
     } catch (err) {
       console.error(err);
       setVehicleMessage({ text: 'Failed to register vehicle.', type: 'danger' });

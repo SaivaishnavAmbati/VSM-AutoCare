@@ -8,7 +8,7 @@ import Navbar from '../components/Navbar';
 import { Calendar, Car, Sparkles, User, ShieldAlert, CheckCircle, Clock } from 'lucide-react';
 
 const BookAppointment = () => {
-  const { customerProfile } = useContext(AuthContext);
+  const { authState, customerProfile } = useContext(AuthContext);
   const [vehicles, setVehicles] = useState([]);
   const [packages, setPackages] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -45,7 +45,7 @@ const BookAppointment = () => {
 
       try {
         const [vehiclesData, packagesData] = await Promise.all([
-          getCustomerVehicles(customerProfile.id),
+          getCustomerVehicles(authState.userId),
           getPackages()
         ]);
         setVehicles(vehiclesData || []);
@@ -77,7 +77,7 @@ const BookAppointment = () => {
     };
 
     loadBookingData();
-  }, [customerProfile]);
+  }, [customerProfile, authState.userId]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -99,7 +99,7 @@ const BookAppointment = () => {
     const packageObj = packages.find(p => String(p.id) === String(selectedPackage));
 
     const payload = {
-      customerId: customerProfile.id,
+      customerId: Number(authState.userId),
       vehicleId: Number(selectedVehicle),
       packageId: Number(selectedPackage),
       mechanicId: Number(selectedMechanic),

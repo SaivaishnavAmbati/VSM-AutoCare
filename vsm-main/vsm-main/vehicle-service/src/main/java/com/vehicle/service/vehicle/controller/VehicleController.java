@@ -12,10 +12,13 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/vehicles")
-@RequiredArgsConstructor
 public class VehicleController {
 
     private final VehicleService vehicleService;
+
+    public VehicleController(VehicleService vehicleService) {
+        this.vehicleService = vehicleService;
+    }
 
     @PostMapping
     public ResponseEntity<VehicleDto> createVehicle(@Valid @RequestBody VehicleDto vehicleDto) {

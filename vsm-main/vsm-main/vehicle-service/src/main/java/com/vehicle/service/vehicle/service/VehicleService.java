@@ -4,26 +4,29 @@ import com.vehicle.service.vehicle.dto.VehicleDto;
 import com.vehicle.service.vehicle.entity.Vehicle;
 import com.vehicle.service.vehicle.exception.ResourceNotFoundException;
 import com.vehicle.service.vehicle.repository.VehicleRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class VehicleService {
 
     private final VehicleRepository vehicleRepository;
 
+    public VehicleService(VehicleRepository vehicleRepository) {
+        this.vehicleRepository = vehicleRepository;
+    }
+
     public VehicleDto createVehicle(VehicleDto vehicleDto) {
-        Vehicle vehicle = Vehicle.builder()
-                .customerId(vehicleDto.getCustomerId())
-                .make(vehicleDto.getMake())
-                .model(vehicleDto.getModel())
-                .year(vehicleDto.getYear())
-                .licensePlate(vehicleDto.getLicensePlate())
-                .build();
+        Vehicle vehicle = new Vehicle(
+                null,
+                vehicleDto.getCustomerId(),
+                vehicleDto.getMake(),
+                vehicleDto.getModel(),
+                vehicleDto.getYear(),
+                vehicleDto.getLicensePlate()
+        );
         
         Vehicle savedVehicle = vehicleRepository.save(vehicle);
         return mapToDto(savedVehicle);
@@ -42,13 +45,13 @@ public class VehicleService {
     }
 
     private VehicleDto mapToDto(Vehicle vehicle) {
-        return VehicleDto.builder()
-                .id(vehicle.getId())
-                .customerId(vehicle.getCustomerId())
-                .make(vehicle.getMake())
-                .model(vehicle.getModel())
-                .year(vehicle.getYear())
-                .licensePlate(vehicle.getLicensePlate())
-                .build();
+        return new VehicleDto(
+                vehicle.getId(),
+                vehicle.getCustomerId(),
+                vehicle.getMake(),
+                vehicle.getModel(),
+                vehicle.getYear(),
+                vehicle.getLicensePlate()
+        );
     }
 }

@@ -23,4 +23,14 @@ public class PaymentController {
         Payment processedPayment = paymentService.processPayment(payment);
         return ResponseEntity.ok(processedPayment);
     }
+
+    @GetMapping("/customer/{customerId}")
+    public ResponseEntity<java.util.List<Payment>> getPaymentsByCustomerId(@PathVariable("customerId") Long customerId) {
+        return ResponseEntity.ok(paymentService.getPaymentsByCustomerId(customerId));
+    }
+
+    @GetMapping
+    public ResponseEntity<java.util.List<Payment>> getAllPayments() {
+        return ResponseEntity.ok(paymentService.getAllPayments());
+    }
 }

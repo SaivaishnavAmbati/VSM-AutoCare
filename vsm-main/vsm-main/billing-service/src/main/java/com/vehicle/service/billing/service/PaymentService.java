@@ -29,11 +29,19 @@ public class PaymentService {
         Payment savedPayment = paymentRepository.save(payment);
         
         // Send Kafka event
-        String message = String.format("PAYMENT_SUCCESSFUL: Payment of %s received for appointment %d by customer %d",
-                savedPayment.getAmount(), savedPayment.getAppointmentId(), savedPayment.getCustomerId());
+        String jsonMessage = String.format("{\"event\": \"PAYMENT_SUCCESSFUL\", \"appointmentId\": %d, \"customerId\": %d, \"amount\": %s}",
+                savedPayment.getAppointmentId(), savedPayment.getCustomerId(), savedPayment.getAmount().toString());
         
-        kafkaTemplate.send(NOTIFICATION_TOPIC, savedPayment.getCustomerId().toString(), message);
+        kafkaTemplate.send(NOTIFICATION_TOPIC, savedPayment.getCustomerId().toString(), jsonMessage);
         
         return savedPayment;
+    }
+
+    public java.util.List<Payment> getPaymentsByCustomerId(Long customerId) {
+        return paymentRepository.findByCustomerId(customerId);
+    }
+
+    public java.util.List<Payment> getAllPayments() {
+        return paymentRepository.findAll();
     }
 }
